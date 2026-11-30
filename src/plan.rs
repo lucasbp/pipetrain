@@ -90,6 +90,8 @@ pub struct Plan {
     pub gate: Vec<String>,
     pub lanes: Vec<Vec<String>>,
     pub bundles: Vec<Bundle>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub packs: Vec<crate::pack::Pack>,
     pub conflicts: Vec<Conflict>,
     pub skipped: Vec<SkippedOut>,
     pub questions: Vec<Question>,
@@ -412,6 +414,7 @@ pub fn build(rules: &Rules, mut gathered: Gathered) -> Plan {
         gate: planned.gate,
         lanes: planned.lanes,
         bundles,
+        packs: Vec::new(),
         conflicts,
         skipped,
         questions,

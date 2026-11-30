@@ -6,7 +6,7 @@ use crate::config::GateKind;
 use crate::merge::category::{self, Category};
 use crate::plan::Plan;
 use crate::planner::Item;
-use crate::style::{bold, dim, red, yellow};
+use crate::style::{bold, dim, green, red, yellow};
 
 fn primary_cause(reasons: &[String], state: Category) -> String {
     let first = reasons
@@ -154,6 +154,9 @@ pub fn compact(plan: &Plan) -> String {
         .count();
     if conflicts > 0 {
         let _ = writeln!(out, "PR pairs with overlapping files: {conflicts}");
+    }
+    for line in crate::pack::lines(plan) {
+        let _ = writeln!(out, "{}  {line}", green("bundle"));
     }
     if plan.stats.deploys_saved > 0 {
         let _ = writeln!(

@@ -403,7 +403,7 @@ fn verified_prs_keep_dependency_order_and_verify_each_override() {
             {"type": "non_fast_forward"}, {"type": "creation"}, {"type": "update"}, {"type": "required_linear_history"}
         ]),
     );
-    let report = fixture.json(&[1, 2], &["--admin", "--method", "squash"]);
+    let report = fixture.json(&[1, 2], &["--admin", "--method", "squash", "--one-by-one"]);
     assert_eq!(report["steps"][0]["target"], "acme/api#2");
     assert_eq!(report["steps"][1]["target"], "acme/api#1");
     let reads = fixture.admin_reads();
@@ -470,7 +470,7 @@ fn mixed_selection_marks_only_the_review_override() {
     ready["reviewDecision"] = json!("APPROVED");
     ready["mergeStateStatus"] = json!("CLEAN");
     let fixture = Fixture::new(vec![node(1), ready], true, true, None, json!([]));
-    let report = fixture.json(&[1, 2], &["--admin"]);
+    let report = fixture.json(&[1, 2], &["--admin", "--one-by-one"]);
     let steps = report["steps"].as_array().unwrap();
     assert_eq!(steps.len(), 2);
     assert!(

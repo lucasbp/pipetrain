@@ -613,7 +613,27 @@ pub fn text(plan: &Plan) -> String {
         }
     }
 
-    if !plan.bundles.is_empty() {
+    if !plan.packs.is_empty() {
+        let _ = writeln!(
+            out,
+            "\n{}",
+            heading(
+                "32",
+                "BUNDLE",
+                "default for PRs of the same repo: merge them locally, test once, 1 CI, 1 merge"
+            )
+        );
+        for line in crate::pack::lines(plan) {
+            let _ = writeln!(out, "  {line}");
+        }
+    }
+
+    let retargets: Vec<_> = plan
+        .bundles
+        .iter()
+        .filter(|b| !crate::pack::covers(plan, &b.repo, &b.base))
+        .collect();
+    if !retargets.is_empty() {
         let _ = writeln!(
             out,
             "\n{}",
@@ -623,7 +643,7 @@ pub fn text(plan: &Plan) -> String {
                 "one deploy branch instead of N deploys (suggestion, nothing was changed)"
             )
         );
-        for b in &plan.bundles {
+        for b in retargets {
             let ids = b
                 .retarget
                 .iter()

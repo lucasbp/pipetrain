@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- PRs of the same repo and base now go out as one bundle by default. `pipetrain bundle` merges them locally on `bundle/<date>-<base>` in plan order, joins Markdown conflicts, stops on a code conflict (exit 5, resume with the same command after resolving), runs a local test (`--test`, `merge.bundle_test`, or detected cargo/npm/go/dotnet), pushes, opens one PR, waits for its CI, merges it once and closes the source PRs that GitHub did not mark as merged. Without `--apply` it only shows the plan; `--no-merge` stops after opening the PR. PRs that are behind their base, conflict with an earlier PR or have pending checks join the bundle instead of being skipped.
+- `plan` shows the recommended bundle per repo (`packs` in the JSON, additive) and `merge` leaves those PRs to the bundle. Set `merge.same_repo = "one-by-one"`, list repos in `merge.one_by_one_repos`, or pass `merge --one-by-one` to keep the one-by-one train. The previous retarget flow stays under `bundle --retarget` and `merge --open-pr`.
+- Why: with one runner, a one-by-one train of 8 small PRs in one repo took more than an hour, because every merge left the next PR behind its base and forced another CI run.
+
 ## 0.15.3
 
 - Keep `merge --bump --apply` running while a reviewer merges the NuGet bump PR. Pipetrain verifies that each waiting consumer includes the bump and the exact package pin, waits for approval and passing CI on its updated commit, then continues the queue automatically.

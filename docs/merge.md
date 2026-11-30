@@ -271,6 +271,9 @@ Among those questions is `package-release-behind`: before the run, the plan and 
 | `merge.same_target_settle_seconds` | `0` | Seconds to wait after a confirmed deploy before merging the next PR on the same repo and base. `0` turns it off. See [Same-target settle](#same-target-settle). |
 | `merge.repo_same_target_settle_seconds` | none | Table of `"org/repo@base" = seconds` or `"org/repo" = seconds`, overrides the default (repo case-insensitive, `org/repo@base` wins over `org/repo`). |
 | `merge.method` | `"merge"` | `merge`, `squash` or `rebase`. |
+| `merge.same_repo` | `"bundle"` | `bundle` leaves 2+ independent PRs of one repo and base to `pipetrain bundle`; `one-by-one` keeps the one-by-one train. |
+| `merge.one_by_one_repos` | `[]` | Globs of repos that never go in a bundle and stay in the one-by-one train. |
+| `merge.bundle_test` | none | Table of `"org/repo" = "command"`, the local test `bundle` runs on the assembled branch for that repo. |
 
 Deploy waits use a monotonic `Instant` clock exposed through `Hooks.now`, shared with parallel workers and injectable in integration tests. HTTP, API pacing and client retries count against the timeout and the no-run grace; every poll or error-retry sleep is capped by the remaining timeout. A no-run sleep is also capped by the remaining grace. The deadline is checked before and after each read, so a late green response cannot confirm a deploy. An in-flight request or client pacing/retry operation keeps its existing HTTP timeout and may return after the deadline; it is not cancelled by this wait loop.
 

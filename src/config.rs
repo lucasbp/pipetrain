@@ -133,6 +133,27 @@ pub struct MergeConfig {
     pub repo_same_target_settle_seconds: BTreeMap<String, u64>,
     pub deploy_slots: BTreeMap<String, usize>,
     pub queued_timeout_minutes: u64,
+    pub same_repo: SameRepo,
+    pub one_by_one_repos: Vec<String>,
+    pub bundle_test: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum SameRepo {
+    #[default]
+    Bundle,
+    OneByOne,
+}
+
+fn glob_matches(patterns: &[String], slug: &str) -> bool {
+    patterns.iter().any(|pattern| {
+        GlobBuilder::new(pattern)
+            .case_insensitive(true)
+            .build()
+            .map(|g| g.compile_matcher().is_match(slug))
+            .unwrap_or(false)
+    })
 }
 
 impl Default for MergeConfig {
@@ -154,11 +175,25 @@ impl Default for MergeConfig {
             repo_same_target_settle_seconds: BTreeMap::new(),
             deploy_slots: BTreeMap::new(),
             queued_timeout_minutes: crate::deploy_wait::DEFAULT_QUEUED_TIMEOUT_MINUTES,
+            same_repo: SameRepo::Bundle,
+            one_by_one_repos: Vec::new(),
+            bundle_test: BTreeMap::new(),
         }
     }
 }
 
 impl MergeConfig {
+    pub fn bundles_repo(&self, slug: &str) -> bool {
+        self.same_repo == SameRepo::Bundle && !glob_matches(&self.one_by_one_repos, slug)
+    }
+
+    pub fn bundle_test_for(&self, slug: &str) -> Option<&str> {
+        self.bundle_test
+            .iter()
+            .find(|(repo, _)| repo.eq_ignore_ascii_case(slug))
+            .map(|(_, command)| command.as_str())
+    }
+
     pub fn same_target_settle(&self, slug: &str, base: &str) -> std::time::Duration {
         let exact = self
             .repo_same_target_settle_seconds

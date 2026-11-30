@@ -37,6 +37,7 @@ pub mod merge;
 pub mod names;
 pub mod order;
 pub mod orgs;
+pub mod pack;
 pub mod profiles;
 mod resolve;
 pub mod state;
@@ -709,6 +710,12 @@ fn plan_discovered(
     if opts.check_feeds {
         built.stats.feed_checks = feed::annotate(&mut built, &mut feed::Checker::new());
     }
+    built.packs = crate::pack::groups(
+        &built.items,
+        &cfg.merge,
+        &built.deploy_branch,
+        &cfg.train_prefix,
+    );
     built.refresh_stages(&cfg.merge.deploy_slots);
     let usage = client.usage();
     built.stats.requests = client.requests();

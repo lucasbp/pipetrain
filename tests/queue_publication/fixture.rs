@@ -149,6 +149,7 @@ impl Fixture {
             .args([
                 "--bump",
                 "--no-progress",
+                "--one-by-one",
                 "--dependency-failure",
                 "skip",
                 "--restore-mode",
