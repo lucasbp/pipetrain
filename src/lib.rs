@@ -25,6 +25,7 @@ pub mod mcp;
 pub mod merge;
 pub mod merge_scheduler;
 pub mod model;
+pub mod pack;
 pub mod plan;
 pub mod planner;
 pub mod profile;

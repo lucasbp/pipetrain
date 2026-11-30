@@ -62,6 +62,7 @@ pub struct MergeOptions {
     pub timeout_minutes: Option<u64>,
     pub state: Option<PathBuf>,
     pub open_pr: bool,
+    pub one_by_one: bool,
     pub dependency_failure: DependencyFailure,
     pub bump: bool,
     pub bump_options: bump::Options,
@@ -1741,7 +1742,7 @@ pub fn run(opts: MergeOptions) -> Result<i32> {
     let json = opts.plan.json;
     let mut overrides = BTreeMap::new();
     let mut confirmed_selection = resume::Selection::default();
-    let (built, mut client, cfg) =
+    let (mut built, mut client, cfg) =
         build_plan_with_prepare(&opts.plan, |client, cfg, discovered, train| {
             if opts.bump && opts.apply {
                 confirmed_selection = resume::Selection::capture(discovered);
@@ -1759,6 +1760,20 @@ pub fn run(opts: MergeOptions) -> Result<i32> {
             }
             Ok(())
         })?;
+    if !opts.open_pr && !opts.one_by_one {
+        let diverted = crate::pack::divert(&mut built);
+        if !diverted.is_empty() {
+            built.refresh_stages(&cfg.merge.deploy_slots);
+            if !json {
+                for line in crate::pack::lines(&built) {
+                    eprintln!("bundle: {line}");
+                }
+                eprintln!(
+                    "these PRs are left to the bundle; pass --one-by-one or set merge.same_repo = \"one-by-one\" to merge them here"
+                );
+            }
+        }
+    }
     let state_path = resolve_state_path(
         opts.state.as_deref(),
         cfg.merge.state_file.as_deref(),

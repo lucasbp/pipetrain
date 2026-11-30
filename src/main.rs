@@ -75,7 +75,7 @@ enum Command {
     Plan(PlanArgs),
 
     #[command(
-        about = "Writes to GitHub only with --apply: creates the deploy branch of each bundle and retargets its PRs"
+        about = "Default for PRs of the same repo: merges them on one branch, tests once, one CI, one merge; writes only with --apply"
     )]
     Bundle(BundleArgs),
 
@@ -609,7 +609,7 @@ struct BundleArgs {
 
     #[arg(
         long,
-        help = "Create the deploy branches and retarget the PRs; without it nothing is written"
+        help = "Build the bundle: merge the PRs locally, test, push, open one PR, wait for its CI and merge it; without it nothing is written"
     )]
     apply: bool,
 
@@ -622,10 +622,56 @@ struct BundleArgs {
 
     #[arg(
         long,
-        requires = "apply",
-        help = "After the last retarget of each bundle, open the PR deploy branch -> base, without merging it"
+        help = "Old mode: create the deploy branch and retarget the PRs to it instead of merging them locally"
+    )]
+    retarget: bool,
+
+    #[arg(
+        long,
+        requires_all = ["apply", "retarget"],
+        help = "With --retarget: after the last retarget of each bundle, open the PR deploy branch -> base, without merging it"
     )]
     open_pr: bool,
+
+    #[arg(
+        long,
+        conflicts_with = "retarget",
+        value_name = "COMMAND",
+        help = "Local test to run on the bundle before pushing (default: merge.bundle_test of the repo, else cargo/npm/go/dotnet detected)"
+    )]
+    test: Option<String>,
+
+    #[arg(long, conflicts_with_all = ["retarget", "test"], help = "Skip the local test; CI decides")]
+    no_test: bool,
+
+    #[arg(
+        long,
+        conflicts_with = "retarget",
+        help = "Stop after opening the bundle PR, for a human review; the merge is yours"
+    )]
+    no_merge: bool,
+
+    #[arg(
+        long,
+        conflicts_with = "retarget",
+        help = "Folder for the local clones (default: the user cache dir, pipetrain/bundle)"
+    )]
+    workdir: Option<PathBuf>,
+
+    #[arg(
+        long,
+        conflicts_with = "retarget",
+        default_value_t = 60,
+        help = "Minutes to wait for the CI of the bundle PR before stopping (resumable)"
+    )]
+    ci_timeout_minutes: u64,
+
+    #[arg(
+        long,
+        conflicts_with = "retarget",
+        help = "Merge method for the bundle PR (default merge, so the source PRs show as merged)"
+    )]
+    method: Option<String>,
 
     #[arg(long, help = "Print the report as JSON")]
     json: bool,
@@ -826,6 +872,12 @@ struct MergeArgs {
     )]
     open_pr: bool,
 
+    #[arg(
+        long,
+        help = "Merge PRs of the same repo one by one here instead of leaving them to `pipetrain bundle`"
+    )]
+    one_by_one: bool,
+
     #[arg(long, help = "Print the report as JSON")]
     json: bool,
 
@@ -961,27 +1013,41 @@ fn run_plan(args: PlanArgs) -> Result<i32> {
 fn run_bundle(args: BundleArgs) -> Result<i32> {
     apply_color(args.color);
     let progress = pipetrain::progress::detect(args.no_progress, args.json, false);
-    apply::run(ApplyOptions {
-        plan: PlanOptions {
-            prs: args.prs,
-            all: args.all,
-            json: args.json,
-            emit: None,
-            config: args.config,
-            profile: args.profile,
-            orgs: args.orgs,
-            authors: AuthorFilter::from_flags(args.mine, args.authors, args.all_authors),
-            date: args.date,
-            verbose: args.verbose,
-            cache: CacheMode::from_flags(args.no_cache, args.refresh),
-            progress,
-            check_feeds: false,
-            check_bumps: false,
-            strict: false,
-        },
+    let plan = PlanOptions {
+        prs: args.prs,
+        all: args.all,
+        json: args.json,
+        emit: None,
+        config: args.config,
+        profile: args.profile,
+        orgs: args.orgs,
+        authors: AuthorFilter::from_flags(args.mine, args.authors, args.all_authors),
+        date: args.date,
+        verbose: args.verbose,
+        cache: CacheMode::from_flags(args.no_cache, args.refresh),
+        progress,
+        check_feeds: false,
+        check_bumps: false,
+        strict: false,
+    };
+    if args.retarget {
+        return apply::run(ApplyOptions {
+            plan,
+            apply: args.apply,
+            yes: args.yes,
+            open_pr: args.open_pr,
+        });
+    }
+    pipetrain::command::pack::run(pipetrain::command::pack::PackOptions {
+        plan,
         apply: args.apply,
         yes: args.yes,
-        open_pr: args.open_pr,
+        test: args.test,
+        no_test: args.no_test,
+        no_merge: args.no_merge,
+        workdir: args.workdir,
+        ci_timeout_minutes: args.ci_timeout_minutes,
+        method: args.method,
     })
 }
 
@@ -1031,6 +1097,7 @@ fn run_merge(args: MergeArgs) -> Result<i32> {
         timeout_minutes: args.timeout_minutes,
         state: args.state,
         open_pr: args.open_pr,
+        one_by_one: args.one_by_one,
     })
 }
 

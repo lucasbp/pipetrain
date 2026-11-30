@@ -760,6 +760,24 @@ impl Client {
         Ok(())
     }
 
+    pub fn comment_pr(&mut self, slug: &str, number: u64, body: &str) -> Result<(), ApiError> {
+        let path = format!("/repos/{slug}/issues/{number}/comments");
+        let reply = self.post_json(&path, &json!({ "body": body }))?;
+        reply
+            .into_write(&format!("POST {path}"))
+            .map_err(|error| self.redact(error))?;
+        Ok(())
+    }
+
+    pub fn close_pr(&mut self, slug: &str, number: u64) -> Result<(), ApiError> {
+        let path = format!("/repos/{slug}/pulls/{number}");
+        let reply = self.patch_json(&path, &json!({ "state": "closed" }))?;
+        reply
+            .into_write(&format!("PATCH {path}"))
+            .map_err(|error| self.redact(error))?;
+        Ok(())
+    }
+
     pub fn live_pr(&mut self, slug: &str, number: u64) -> Result<LivePr, ApiError> {
         let path = format!("/repos/{slug}/pulls/{number}");
         let body = self
