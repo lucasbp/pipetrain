@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.16.0
 
 - PRs of the same repo and base now go out as one bundle by default. `pipetrain bundle` merges them locally on `bundle/<date>-<base>` in plan order, joins Markdown conflicts, stops on a code conflict (exit 5, resume with the same command after resolving), runs a local test (`--test`, `merge.bundle_test`, or detected cargo/npm/go/dotnet), pushes, opens one PR, waits for its CI, merges it once and closes the source PRs that GitHub did not mark as merged. Without `--apply` it only shows the plan; `--no-merge` stops after opening the PR. PRs that are behind their base, conflict with an earlier PR or have pending checks join the bundle instead of being skipped.
 - `plan` shows the recommended bundle per repo (`packs` in the JSON, additive) and `merge` leaves those PRs to the bundle. Set `merge.same_repo = "one-by-one"`, list repos in `merge.one_by_one_repos`, or pass `merge --one-by-one` to keep the one-by-one train. The previous retarget flow stays under `bundle --retarget` and `merge --open-pr`.
