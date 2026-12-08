@@ -76,6 +76,14 @@ Validate the local implementation with the acceptance tests above, formatting, c
 
 All three items passed local acceptance on Windows on 2026-11-26. Formatting, Clippy and the locked test suite passed. The eight opt-in tests that write to GitHub sandboxes require a separate run. The application lockfile passed the audit, and the isolated known-advisory fixture returned exit code 1. The pull request records hosted checks for each revision. The published version is recorded in the table when a release contains the changes.
 
+### Readable publication plans
+
+Make the human-readable `plan` and `merge` preview easy to scan: show a compact numbered publication sequence, why a step waits, and the next action. Distinguish normal dependency waits from actual blockers, and explain what confirming will publish. Move repeated preflight rows, state metadata, API estimates, check URLs and technical identifiers into an expanded view. Keep the JSON and queue contracts unchanged.
+
+### Opt-in confirmation skipping
+
+Expose the existing `merge --yes` option clearly in help, confirmation prompts and generated publication commands. Let wrapper scripts pass this explicit choice through every stage, including recovery and resume, so a user does not have to repeat the standard merge approval. Explain that this option accepts the merge confirmation; required reviews, CI and DDL/infra gates keep their own controls.
+
 ## Later
 
 Bigger or riskier, no order yet:
